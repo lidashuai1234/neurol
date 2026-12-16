@@ -1,0 +1,135 @@
+:root {
+  --blue: #176c59;
+  --line: #e2ebe7;
+}
+
+.workspace { background: #f3f8f6; }
+.logo.neurol-logo {
+  display: grid;
+  place-items: center;
+  transform: none;
+  border-radius: 10px;
+  background: #176c59;
+  color: white;
+  box-shadow: 0 4px 12px #176c5929;
+}
+.new-chat,
+.button.primary,
+.send-button { background: #176c59; }
+.new-chat:hover,
+.button.primary:hover,
+.send-button:hover { background: #105341; }
+.sidebar nav button.selected,
+.history .session-row { display:flex; align-items:center; border-radius:9px; margin:2px 0; }
+.history .session-row.chosen { background:#e8f4ee; }
+.history .session-open { flex:1; min-width:0; color:#506861; padding-right:2px; }
+.history .session-open svg { flex-shrink:0; }
+.history .chosen .session-open { color:#155d4b; font-weight:600; }
+.history .session-delete { width:36px; height:36px; justify-content:center; padding:0; color:#6a847b; }
+.history .session-delete:hover, .history .session-delete:focus-visible { color:#af342c; background:#fceeea; }
+.delete-dialog { margin:auto; border:none; padding:24px; border-radius:18px; width:min(390px,92vw); color:#173e33; box-shadow:0 18px 80px #103a2f33; }
+.delete-dialog::backdrop { background:rgba(12,36,32,.4); }
+.delete-dialog h2 { margin:0 0 10px; font-size:1.12rem; }
+.delete-dialog p { font-size:.91rem; line-height:1.7; overflow-wrap:anywhere; }
+.delete-actions { display:flex; justify-content:flex-end; gap:10px; margin-top:24px; }
+.delete-dialog .remove-confirm { background:#b13d32; color:white; border-color:#b13d32; }
+.delete-dialog .remove-confirm:hover { background:#943128; }
+@media (pointer: coarse) { .history .session-delete { width:44px; height:44px; } }
+.chat-panel { overflow: hidden; }
+.chat-panel-bar { flex-shrink: 0; }
+.blue-dot { background: #1b8e73; }
+
+.medical-emergency-strip {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 10px;
+  align-items: center;
+  padding: 11px 19px;
+  border-bottom: 1px solid #efdad4;
+  background: #fff5f0;
+  color: #8d392f;
+  font-size: .79rem;
+  line-height: 1.55;
+}
+.medical-emergency-strip svg { flex: 0 0 auto; }
+.medical-emergency-strip p { flex: 1; margin: 0; }
+.medical-emergency-strip a,
+.call-emergency {
+  flex: 0 0 auto;
+  color: #8d392f;
+  background: #fff;
+  border: 1px solid #e8c1b6;
+  border-radius: 6px;
+  padding: 5px 8px;
+  font-weight: 650;
+  text-decoration: none;
+}
+.medical-emergency-strip a:hover,
+.call-emergency:hover { background: #fae9e3; text-decoration: underline; }
+
+.medical-welcome { max-width: 610px; padding: 18px 0 10px; text-align: left; }
+.medical-welcome h2 { color: #153c34; margin: 16px 0 8px; }
+.medical-welcome > p { color: #4c685f; margin-bottom: 24px; }
+.health-emblem {
+  width: 58px;
+  height: 58px;
+  display: grid;
+  place-items: center;
+  border: 1px solid #cce4d9;
+  border-radius: 16px;
+  background: #e8f5ef;
+  color: #176c59;
+}
+.medical-shortcuts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.medical-shortcuts button {
+  min-width: 0;
+  min-height: 72px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+  padding: 11px;
+  border: 1px solid #dfece5;
+  border-radius: 10px;
+  color: #24483f;
+  background: #fbfefc;
+  text-align: left;
+}
+.medical-shortcuts button:hover { border-color: #93c2b1; background: #eff8f3; }
+.medical-shortcuts .agent-icon { margin: 0; width: 34px; height: 34px; }
+.medical-shortcuts strong,
+.medical-shortcuts small { display: block; }
+.medical-shortcuts small { margin-top: 4px; color: #526e64; font-size: .72rem; line-height: 1.45; }
+.shortcut-arrow { color: #538473; }
+.agent-icon.teal { background: #e5f4ed; color: #176c59; }
+
+.message.urgent .message-body {
+  padding: 10px 14px 14px;
+  border-radius: 10px;
+  border: 1px solid #efdad4;
+  background: #fff6f2;
+  color: #713831;
+}
+.medical-sources { margin: 12px 0 0; padding-left: 18px; font-size: .76rem; line-height: 1.6; }
+.medical-sources a,
+.medical-source-link { color: #176c59; text-decoration: underline; text-underline-offset: 3px; overflow-wrap: anywhere; }
+.call-emergency { font-size: .76rem; }
+.chat-disclaimer { color: #556b63; }
+.skill-keywords { margin-top: 10px; color: #176c59; font-size: .8rem; }
+.skill-keywords summary { cursor: pointer; }
+.skill-keywords p { line-height: 1.7; overflow-wrap: anywhere; }
+.knowledge-tip { background: #f1f8f4; border-color: #dcece3; }
+.knowledge-tip strong,
+.knowledge-tip button { color: #176c59; }
+.knowledge-tip p { color: #526e64; }
+
+@media (max-width: 760px) {
+  .medical-welcome { padding: 8px 0; }
+  .medical-emergency-strip { padding: 9px 11px; gap: 7px; font-size: .72rem; }
+  .medical-shortcuts button { padding: 8px; gap: 7px; }
+  .medical-shortcuts .agent-icon { width: 28px; height: 28px; }
+  .shortcut-arrow { display: none; }
+}
+@media (max-width: 365px) {
+  .medical-shortcuts { grid-template-columns: 1fr; }
+}

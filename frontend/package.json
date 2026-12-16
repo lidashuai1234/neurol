@@ -1,0 +1,22 @@
+{
+  "name": "neurol-frontend",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "vite build",
+    "preview": "vite preview --host 127.0.0.1",
+    "test": "node --test tests/*.test.js",
+    "eval:live": "node scripts/run-evaluation.mjs",
+    "eval:generate": "node scripts/create-evaluation-suite.mjs",
+    "eval:summary": "node scripts/summarize-evaluation.mjs",
+    "eval:merge": "node scripts/merge-evaluation.mjs"
+  },
+  "dependencies": {
+    "@vitejs/plugin-vue": "^6.0.2",
+    "vite": "^7.2.7",
+    "vue": "^3.5.25"
+  },
+  "devDependencies": {}
+}

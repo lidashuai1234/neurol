@@ -1,0 +1,134 @@
+[
+  {
+    "id": "emergency-guide",
+    "title": "急症信号与拨打 120",
+    "source_url": "https://www.beijing.gov.cn/fuwu/bmfw/sy/jrts/202607/t20260713_4759730.html",
+    "content": "突发胸痛、呼吸困难、意识丧失或抽搐可能需要紧急救治。请立即拨打当地急救电话，中国大陆拨 120。向接线员说明患者所在位置和表现，并听从调度指引。遇到这些情况时，无需等在线回复或普通门诊号源。"
+  },
+  {
+    "id": "triage-general",
+    "title": "全科门诊与就诊准备",
+    "source_url": "https://www.nhc.gov.cn/xcs/c100123/202404/c30d31cb877749ce94ce23d2c55ad973/files/1733220375762_77083.pdf#page=36",
+    "content": "症状不明确、涉及多个身体部位，或不知道挂哪个科时，可以先咨询医院分诊台、全科门诊或就近的基层医疗机构。就诊时带上既往病历和相关检查，并记录主要不适、开始时间、变化、正在用的药和过敏史，方便医生进一步评估。"
+  },
+  {
+    "id": "triage-respiratory",
+    "title": "常见不适问答：咳嗽、鼻塞咨询哪个科",
+    "source_url": "https://www.jining.gov.cn/art/2026/4/28/art_80850_2806745.html",
+    "content": "以持续咳嗽等呼吸道不适为主，可以咨询全科或呼吸内科。以鼻塞、流涕或咽部不适为主，也可向当地医院导诊台确认是否挂耳鼻喉科。就诊时说明持续时间、有无发热、症状是否加重。仅凭这些描述无法判断病因。"
+  },
+  {
+    "id": "triage-dermatology",
+    "title": "常见不适问答：皮疹、皮肤瘙痒",
+    "source_url": "https://www.szgm.gov.cn/132100/152326/ylfwxxgk/702372/ylfwgk/content/post_12832476.html",
+    "content": "以皮肤起疹或瘙痒为主时，可咨询皮肤科或全科门诊。记录出现时间、部位、变化及近期接触的用品或药物，便于医生了解情况。若同时呼吸困难或意识异常，请立即拨打急救电话。"
+  },
+  {
+    "id": "triage-digestive",
+    "title": "科室介绍：消化内科",
+    "source_url": "https://www.jining.gov.cn/art/2026/4/28/art_80850_2806745.html",
+    "content": "腹部不适、腹泻等可先向全科或消化内科咨询，最终以实际医院导诊为准。就诊时记录部位、开始时间、频率，以及是否伴随其他不适。症状突然严重或迅速加重时请及时线下就医。"
+  },
+  {
+    "id": "triage-pediatric",
+    "title": "科室介绍：儿科",
+    "source_url": "https://ynnh.gov.cn/info/15343/341237.htm",
+    "content": "儿童出现不适可先向医院儿科或当地基层医疗机构咨询，年龄范围和门诊安排请以该机构公示为准。就诊时准备孩子年龄、症状开始时间和变化、既往用药过敏信息。"
+  },
+  {
+    "id": "triage-dental",
+    "title": "科室介绍：口腔科",
+    "source_url": "https://ynnh.gov.cn/info/15343/341237.htm",
+    "content": "以牙齿疼痛、牙龈或口腔不适为主，可咨询口腔科。说明不适部位、持续时间和是否有近期牙科治疗。科室细分和接诊安排以医院官方导诊为准。"
+  },
+  {
+    "id": "appointment-guide",
+    "title": "医院官方渠道预约、签到和材料清单",
+    "source_url": "https://www.jiyang.gov.cn/gongkai/site_jiyangquqwsjkjrjnsjyqrmyyb/channel_jn_jiyangquqwsjkjrjnsjyqrmyyb_43d/doc_64bd2d06ed82555ef77b17df.html",
+    "content": "1. 从目标医院官网、官方服务号、小程序或当地统一预约平台进入「预约挂号」。\n2. 通过医院页面添加就诊人，按实际需求选择院区、科室、日期和时段，核对后按提示确认。\n3. 到院携带有效证件、医保或电子健康凭证，以及与此次就诊相关的既往病历和检查结果。按医院通知完成签到或取号。\n改期、取消、放号时间和实际号源请在医院官方入口查看。急症优先联系急救或急诊，本助手提供流程引导。"
+  },
+  {
+    "id": "report-guide",
+    "title": "检验报告查询与复诊前准备",
+    "source_url": "https://wjw.beijing.gov.cn/bmfw_20143/jkzs/jksh/202408/t20240801_3764136.html",
+    "content": "查询报告请进入检查机构的官方入口，按医院提示查找「报告查询」或联系开单科室。复诊前可整理检查项目、日期、结果、单位、该报告的参考区间和医生备注。上下箭头表示与该实验室参考区间的差异，无法单凭一项结果判断疾病。收到医院的危急值通知时，请尽快按其提示联系开单医生或急诊。"
+  },
+  {
+    "id": "drug-oseltamivir",
+    "title": "北京市卫健委 · 奥司他韦的用途与不良反应",
+    "source_url": "https://wjw.beijing.gov.cn/bmfw_20143/jkzs/jksh/202401/t20240117_3538430.html",
+    "content": "奥司他韦是抗流感病毒药，用于治疗甲型和乙型流感，对普通感冒和细菌感染无效。\n在特定情况下，医生也会评估是否需要用它来预防流感。\n奥司他韦常见的不良反应包括恶心、呕吐等胃肠道不适。"
+  },
+  {
+    "id": "drug-amoxicillin",
+    "title": "MedlinePlus · 阿莫西林的用途",
+    "source_url": "https://medlineplus.gov/druginfo/meds/a685001.html",
+    "content": "阿莫西林是青霉素类抗生素，用于治疗某些细菌感染，例如部分皮肤和尿路感染。\n阿莫西林对普通感冒、流感等病毒感染无效。是否需要抗生素应由医生判断。"
+  },
+  {
+    "id": "drug-ibuprofen",
+    "title": "MedlinePlus · 布洛芬的用途",
+    "source_url": "https://medlineplus.gov/druginfo/meds/a682159.html",
+    "content": "布洛芬是一种非甾体抗炎药，常用于退热和缓解轻度疼痛。\n布洛芬可缓解的疼痛包括头痛、牙痛、肌肉痛和痛经。"
+  },
+  {
+    "id": "drug-acetaminophen",
+    "title": "MedlinePlus · 对乙酰氨基酚的用途与重复用药风险",
+    "source_url": "https://medlineplus.gov/druginfo/meds/a681004.html",
+    "content": "对乙酰氨基酚用于退热和缓解轻到中度疼痛。\n有些复方药也含有对乙酰氨基酚。使用多种药品时，请药师核对成分，避免重复用药。"
+  },
+  {
+    "id": "drug-loratadine",
+    "title": "MedlinePlus · 氯雷他定的用途",
+    "source_url": "https://medlineplus.gov/druginfo/meds/a697038.html",
+    "content": "氯雷他定是抗组胺药，可缓解打喷嚏等过敏症状。\n氯雷他定也可用于缓解荨麻疹引起的瘙痒和发红。"
+  },
+  {
+    "id": "drug-cetirizine",
+    "title": "MedlinePlus · 西替利嗪的用途与注意事项",
+    "source_url": "https://medlineplus.gov/druginfo/meds/a623043.html",
+    "content": "西替利嗪是抗组胺药，可缓解过敏引起的喷嚏、流涕、眼痒等症状，也可用于荨麻疹。\n西替利嗪可能引起嗜睡，酒精可能加重这种反应。"
+  },
+  {
+    "id": "medication-guide",
+    "title": "怎样查阅药品说明书与咨询药师",
+    "source_url": "https://www.nhc.gov.cn/cms-search/downFiles/0114910a07bd4f71a68d1b22b4b6148f.pdf#page=48",
+    "content": "核对手上药盒的通用名、剂型、规格和批准文号，再查所附说明书的「用法用量」「禁忌」「注意事项」「药物相互作用」。合用多个药品时，可把药盒或药品清单带给医生、药师核对。处方药按原医嘱使用，剂量、停换药和漏服补服由医生或药师确认。"
+  },
+  {
+    "id": "label-loratadine-odt",
+    "title": "氯雷他定口腔崩解片 10 mg｜非处方说明书范本",
+    "source_url": "https://www.nmpa.gov.cn/directory/web/nmpa/images/1672728602691034318.pdf#page=40",
+    "content": "适用资料：氯雷他定口腔崩解片，规格 10 mg，国家药监局非处方说明书范本摘要。请核对手上药盒的产品说明书。\n禁忌和注意：对本品或其中成分过敏者禁用。妊娠、哺乳或严重肝功能异常时，请先咨询医生或药师。\n说明书用法用量：范本适用人群为成人及 12 岁以上儿童，空腹将药片置于舌面崩解，无须咀嚼或用水送服。范本标示每次 10 mg，每日一次。\n相互作用：范本提示酮康唑、部分大环内酯类药品、西咪替丁或茶碱可升高氯雷他定浓度。合用前由医生或药师核对。"
+  },
+  {
+    "id": "label-ibuprofen-arginine",
+    "title": "精氨酸布洛芬片 0.2 g｜非处方说明书范本",
+    "source_url": "https://www.nmpa.gov.cn/directory/web/nmpa/images/1672728602691034318.pdf#page=34",
+    "content": "适用资料：精氨酸布洛芬片，规格 0.2 g（以布洛芬计），国家药监局非处方说明书范本摘要。请核对手上药盒的产品说明书。\n禁忌和注意：该范本提醒有其他非甾体抗炎药过敏、胃十二指肠溃疡、部分肾脏或凝血相关疾病等情况者禁用。妊娠和哺乳期也属于该范本的禁用范围。\n说明书用法用量：范本标示成人和 12 岁以上患者口服，每次 0.2 g（1 片），每日 3 至 4 次。\n相互作用：与其他解热镇痛药同用可增加胃肠不良反应，合用某些抗凝药可增加出血风险。正在用其他药品时，应请医生或药师核对。"
+  },
+  {
+    "id": "triage-fever",
+    "title": "国家卫健委 · 发热就诊渠道",
+    "source_url": "https://www.nhc.gov.cn/xcs/zhengcwj/202301/b2dccf45e0774b0f96325176fe394f01/files/1734001768407_72849.pdf#page=26",
+    "content": "如果目前仍有发热，可以先咨询医院发热门诊或发热诊室。挂号前在医院官方平台或预检分诊台确认接诊安排。就诊时说明最高体温、发热持续时间和伴随症状。"
+  },
+  {
+    "id": "triage-headache",
+    "title": "上海市民政局 · 头痛就诊与急症识别",
+    "source_url": "https://mzj.sh.gov.cn/lnb-jk-jkyl/20260521/fc474a079fcd4aac9c11836cf164139e.html",
+    "content": "如果主要是新出现的头痛，可咨询神经内科或头痛门诊。若头痛突然发生且非常剧烈，或伴说话不清、肢体无力等表现，请立即急诊就医。"
+  },
+  {
+    "id": "triage-fever-headache",
+    "title": "NHS · 发热伴头痛的紧急信号",
+    "source_url": "https://www.nhs.uk/conditions/meningitis/",
+    "content": "发热又有头痛时，就诊分诊时要同时说明这两种症状。如果头痛剧烈或迅速加重、颈部僵硬、意识异常，请立即寻求急救。"
+  },
+  {
+    "id": "ibuprofen-precautions",
+    "title": "北京市政府 · 布洛芬剂型和使用注意事项",
+    "source_url": "https://www.beijing.gov.cn/fuwu/bmfw/sy/jrts/202603/t20260310_4554040.html",
+    "content": "普通胶囊和缓释胶囊的特点不同。对布洛芬或同类药物过敏、有活动性消化性溃疡或消化道出血、严重肾病等情况时，应避免自行使用。请让医生或药师结合年龄、既往病史及已用药物核对个人适用性。"
+  }
+]

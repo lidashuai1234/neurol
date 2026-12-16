@@ -1,0 +1,8 @@
+{$SITE_DOMAIN} {
+    encode zstd gzip
+    # Keep compatibility with Caddy < 2.8; newer 2.x releases still accept this alias.
+    basicauth {
+        {$DEMO_USER} {$DEMO_PASSWORD_HASH}
+    }
+    reverse_proxy frontend:80
+}

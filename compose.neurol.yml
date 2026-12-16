@@ -1,0 +1,19 @@
+# Use the existing application's Python packages and Chroma model cache on the ECS host.
+# The release archive includes the matching Vite build under frontend/dist.
+services:
+  echomind:
+    environment:
+      NEUROL_MODE: medical
+      ECHOMIND_SKILLS_DIR: /app/skills/medical
+    volumes:
+      - ./backend/agents:/app/agents:ro
+      - ./backend/api:/app/api:ro
+      - ./backend/core:/app/core:ro
+      - ./backend/memory:/app/memory:ro
+      - ./backend/monitor:/app/monitor:ro
+      - ./backend/evaluation:/app/evaluation:ro
+      - ./backend/mcp:/app/mcp:ro
+      - ./backend/skills:/app/skills:ro
+  frontend:
+    volumes:
+      - ./frontend/dist:/usr/share/nginx/html:ro
