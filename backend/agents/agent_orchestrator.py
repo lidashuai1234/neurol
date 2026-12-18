@@ -37,7 +37,7 @@ from agents.medical_guidance import (
     medication_reference, missing_drug_topic, personal_use, report_notes, role_question,
     triage_context, triage_reference, unlisted_drug,
 )
-from agents.medical_reply import explain_unlisted_drug, generate_guidance
+from agents.medical_reply import explain_unlisted_drug, general_response, generate_guidance
 from agents.medical_composition import coverage_terms, finish_merge, resolve_candidates, valid_merge
 from agents.tools import (
     AgentToolSpec,
@@ -52,7 +52,7 @@ from core.intent_recognizer import MEDICAL_INTENTS, IntentCategory, IntentRecogn
 from core.llm_utils import extract_text_content
 from core.medical import (
     MEDICAL_LIMIT, EmergencySignal, detect_emergency, emergency_message, medical_followup,
-    medical_intents, medication_subject, redact_medical,
+    health_reference, medical_intents, medication_subject, redact_medical,
 )
 from mcp.medical_reference import REFERENCE_DOCS
 
@@ -66,12 +66,14 @@ class AgentType(Enum):
     TECHNICAL = "technical"  # 技术支持
     BILLING   = "billing"    # 账单/退款
     ESCALATION = "escalation" # 人工升级与交接
+    GENERAL_HEALTH = "general_health"
     TRIAGE = "triage"           # 医疗预检分诊与报告
     MEDICATION = "medication"   # 用药信息
     APPOINTMENT = "appointment" # 挂号流程
 
 
 _MEDICAL_ROUTES = {
+    IntentCategory.HEALTH_EDUCATION: AgentType.GENERAL_HEALTH,
     IntentCategory.SYMPTOM_QUERY: AgentType.TRIAGE,
     IntentCategory.REPORT_QUERY: AgentType.TRIAGE,
     IntentCategory.MEDICATION_QUERY: AgentType.MEDICATION,
@@ -149,6 +151,7 @@ class AgentResponse:
     sources: List[Dict[str, str]] = field(default_factory=list)
     reply_mode: str = ""
     reply_model: str = ""
+    fallback_reason: str = ""
     fixed_sections: List[str] = field(default_factory=list)
 
 
@@ -186,6 +189,7 @@ class OrchestratorResult:
     emergency_action: str = ""
     reply_mode: str = ""
     reply_model: str = ""
+    fallback_reason: str = ""
     agent_replies: List[Dict[str, str]] = field(default_factory=list)
     composition: Dict[str, Any] = field(default_factory=dict)
 
@@ -307,7 +311,7 @@ class BaseAgent:
         tools_used: List[str], tool_traces: List[dict], **options: Any,
     ) -> Any:
         """两个场景共用的模型调用、白名单校验、工具执行和结果回传。追踪列表由本次请求提供。"""
-        medical = req.intent in MEDICAL_INTENTS
+        medical = req.intent in MEDICAL_INTENTS or self.agent_type is AgentType.GENERAL_HEALTH
         for _ in range(3):
             request_kwargs: Dict[str, Any] = {
                 **options,
@@ -424,12 +428,15 @@ class BaseAgent:
             f"输出要求：{'；'.join(self.profile.output_contract)}\n"
             f"升级条件：{'；'.join(self.profile.handoff_conditions) or '无，按通用客服规则处理'}\n"
             f"允许的数据/工具范围：{'、'.join(self.profile.tool_scope) or '仅使用当前请求上下文'}\n"
-            "不要声称执行了未提供的查询、修改或退款操作；缺少证据时明确说明需要核验。"
+            "只陈述实际完成的操作。资料不足时，明确需要核验的内容。"
         )
         base_prompt = f"{self.system_prompt}{profile_prompt}"
         if self._skill_manager is None:
             return base_prompt
-        skill_prompt = self._skill_manager.prompt_for(req.message, self.agent_type.value)
+        if isinstance(self, MedicalReferenceAgent):
+            skill_prompt = self._skill_manager.prompt_for(req.message, self.agent_type.value, section="回答指引")
+        else:
+            skill_prompt = self._skill_manager.prompt_for(req.message, self.agent_type.value)
         if not skill_prompt:
             return base_prompt
         return f"{base_prompt}\n\n[动态 Skills]\n{skill_prompt}"
@@ -685,12 +692,13 @@ class MedicalReferenceAgent(BaseAgent):
         drug = medication_subject(req.message, req.history) if key.startswith("drug-") else ""
         generated = ""
         reply_mode = "reference"
+        status = {} if self.generate_replies else {"reason": "disabled"}
         if self.generate_replies and req.intent is not None:
             generated = await generate_guidance(
                 self._client, self._model, system=self._build_system_prompt(req),
                 intent=req.intent.value, message=req.message, drug=drug, exact_label=exact_label, context=req.context,
                 reference_text=REFERENCE_DOCS["medication-guide"]["content"] if exact_label else material,
-                runner=self._reply_runner(req, [] if exact_label else evidence, tools, traces),
+                runner=self._reply_runner(req, [] if exact_label else evidence, tools, traces), status=status,
             )
             reply_mode = "model" if generated else "reference_fallback"
         content = generated or material
@@ -698,8 +706,6 @@ class MedicalReferenceAgent(BaseAgent):
         if drug and personal_use(req.message):
             if key == "drug-ibuprofen":
                 note = evidence[1]["content"]
-                if not re.search(r"普通胶囊|缓释胶囊", req.message):
-                    note += " 你手里的药盒上写的是普通胶囊还是缓释胶囊？"
             else:
                 note = "是否适合你，还需要结合年龄、过敏史、基础疾病和同时使用的药物，请医生或药师核对。"
             fixed.append(note)
@@ -719,7 +725,91 @@ class MedicalReferenceAgent(BaseAgent):
             success=True, latency_ms=elapsed, tools_used=tools, tool_traces=traces,
             sources=[{"title": doc["title"], "url": doc["source_url"]} for doc in evidence],
             reply_mode=reply_mode, reply_model=self._model if generated else "", fixed_sections=fixed,
+            fallback_reason=status.get("reason", ""),
         )
+
+
+class GeneralHealthAgent(MedicalReferenceAgent):
+    """非专业接待与日常健康知识。专业岗失败时不经过此节点。"""
+
+    agent_type = AgentType.GENERAL_HEALTH
+    profile = AgentProfile(
+        role="通用健康咨询与澄清",
+        mission="帮助用户理解日常健康概念、准备就医沟通，或明确尚未说清的需求。",
+        workflow=("理解本轮目的", "按需查询公共资料", "回答或澄清"),
+        input_contract=("脱敏问题", "同一会话的关联信息", "已核对的公开资料"),
+        output_contract=("说明依据范围", "不代替个人诊疗决定"),
+        handoff_conditions=("专岗任务", "医疗急症"),
+        tool_scope=("lookup_medical_reference", "search_knowledge_base"),
+    )
+
+    def reference_id(self, req: Request) -> str:
+        return health_reference(req.message, req.history)
+
+    @staticmethod
+    def reception(req: Request) -> tuple[str, str]:
+        text = req.message.strip()
+        if re.fullmatch(r"(?:好的?[，, ]*)?(?:多谢|谢谢(?:你|您)?|感谢(?:你|您)?|再见|拜拜|辛苦了)[啦啊了。！!~ ]*", text):
+            return "closing", "自然结束本轮交流。"
+        if re.search(r"写(?:一段|个)?(?:代码|程序|诗|小说)|python|javascript|股票|炒股|天气预报", text, re.I):
+            return "out_of_scope", "简短说明本助手仅处理健康与就医咨询。"
+        if re.search(r"你是谁|你能(?:做|帮我做|提供)什么|可以做什么|有哪些功能|能做什么|怎么使用", text):
+            return "capabilities", "介绍健康常识、就诊方向、用药资料、挂号和报告说明的能力范围。"
+        if req.intent is IntentCategory.GREETING:
+            return "greeting", "回应问候，了解对方的咨询目的。"
+        if req.intent is IntentCategory.HEALTH_EDUCATION:
+            return "education", "回答低风险健康常识，不推断个人情况。"
+        return "clarification", "结合当前问题澄清诉求，已有明确内容的部分不要重复询问。"
+
+    @classmethod
+    def offline(cls, req: Request, reason: str) -> AgentResponse:
+        key = health_reference(req.message, req.history) if req.intent is IntentCategory.HEALTH_EDUCATION else ""
+        if key:
+            ref = REFERENCE_DOCS[key]
+            return AgentResponse(cls.agent_type, ref["content"] + "\n\n" + MEDICAL_LIMIT, True,
+                                 sources=[{"title": ref["title"], "url": ref["source_url"]}],
+                                 reply_mode="reference_fallback", fallback_reason=reason)
+        kind, _ = cls.reception(req)
+        content = {
+            "closing": "不客气，祝你一切顺利。",
+            "capabilities": "我可以解释日常健康知识、帮助选择就诊科室、查看公开用药资料、说明挂号流程或整理报告问题。",
+            "greeting": "你好，今天想了解什么健康问题？",
+            "out_of_scope": "我可以协助健康咨询和就医准备，这件事超出了我的服务范围。",
+            "education": "这方面我暂时没有可核对的资料。可以再说明想了解的具体概念或场景吗？",
+            "clarification": "你现在最想解决什么问题？说说遇到的情况就可以，不需要提供个人身份信息。",
+        }[kind]
+        return AgentResponse(cls.agent_type, content, True, reply_mode=kind if kind != "education" else "clarification",
+                             fallback_reason=reason)
+
+    async def handle(self, req: Request) -> AgentResponse:
+        if req.intent is IntentCategory.HEALTH_EDUCATION and self.reference_id(req):
+            return await super().handle(req)
+        started = time.monotonic()
+        self.stats.total += 1
+        kind, task = self.reception(req)
+        status = {} if self.generate_replies else {"reason": "disabled"}
+        answer = ""
+        traces, tools = [], []
+        if self.generate_replies and kind != "out_of_scope":
+            # 寒暄不携带既往病情。无匹配来源时不把任意向量近邻当成依据。
+            context = req.context if kind in ("clarification", "education") else ""
+            answer = await general_response(
+                self._client, self._model, system=self._build_system_prompt(req),
+                task=task, message=req.message, context=context, status=status,
+                runner=self._reply_runner(req, [], tools, traces),
+            )
+        if answer:
+            if kind == "education":
+                answer += "\n\n以上为模型科普，尚未用本地资料核对。\n\n" + MEDICAL_LIMIT
+            response = AgentResponse(self.agent_type, answer, True, reply_model=self._model,
+                                     reply_mode="model_general" if kind == "education" else kind)
+        else:
+            response = self.offline(req, status.get("reason", "" if kind == "out_of_scope" else "no_evidence"))
+        response.latency_ms = (time.monotonic() - started) * 1000
+        response.tool_traces = traces
+        self.stats.success += 1
+        self.stats.total_ms += response.latency_ms
+        return response
 
 
 class TriageAgent(MedicalReferenceAgent):
@@ -776,10 +866,11 @@ class MedicationAgent(MedicalReferenceAgent):
         # 未收录的单药也经过共享检索，不将其他药品或普通上传文档当作它的临床来源。
         _, traces, tools = await self.retrieve(req, "")
         answer = ""
+        status = {} if self.generate_replies else {"reason": "disabled"}
         if self.generate_replies:
             answer = await explain_unlisted_drug(
                 self._client, self._model, system=self._build_system_prompt(req),
-                drug=drug, message=req.message, runner=self._reply_runner(req, [], tools, traces),
+                drug=drug, message=req.message, runner=self._reply_runner(req, [], tools, traces), status=status,
             )
         if answer:
             content = f"{answer}\n\n以上为模型科普，尚未用本地药品资料核对。"
@@ -794,6 +885,7 @@ class MedicationAgent(MedicalReferenceAgent):
             agent_type=self.agent_type, content=f"{content}\n\n{MEDICAL_LIMIT}", success=True,
             latency_ms=elapsed, reply_mode="model_general" if answer else "clarification",
             reply_model=self._model if answer else "", tools_used=tools, tool_traces=traces, fixed_sections=[content],
+            fallback_reason=status.get("reason", ""),
         )
 
 
@@ -1044,7 +1136,7 @@ class AgentOrchestrator:
 
         # Agent 池：每种类型可有多个实例（水平扩展）
         active_agents = (
-            (TriageAgent, MedicationAgent, AppointmentAgent, EscalationAgent) if self.medical_mode
+            (GeneralHealthAgent, TriageAgent, MedicationAgent, AppointmentAgent, EscalationAgent) if self.medical_mode
             else (GeneralAgent, TechnicalAgent, BillingAgent, EscalationAgent)
         )
         self._pool: Dict[AgentType, List[BaseAgent]] = {
@@ -1123,6 +1215,7 @@ class AgentOrchestrator:
             "latency_ms": round(result.latency_ms, 1),
             "reply_mode": result.reply_mode,
             "reply_model": result.reply_model,
+            "fallback_reason": result.fallback_reason,
             "agent_replies": result.agent_replies,
             "composition": result.composition,
         }
@@ -1178,20 +1271,21 @@ class AgentOrchestrator:
             req.intent_confidence = intent_result.confidence
             req.entities = {**req.entities, **intent_result.entities}
 
-        if getattr(self, "medical_mode", False) and req.intent not in MEDICAL_INTENTS:
-            result = OrchestratorResult(
-                request_id=req.request_id, intent=req.intent, agent_type=AgentType.GENERAL,
-                response="你好，我可以帮你了解该咨询哪个科、查阅公开药品说明书、准备挂号材料或整理报告问题。"
-                         f"你可以说一下想了解哪一项。\n\n{MEDICAL_LIMIT}",
-                latency_ms=(time.monotonic() - t0) * 1000, agent_types=[AgentType.GENERAL],
-                primary_agent=AgentType.GENERAL, routing_reason="医疗咨询入口提示",
-                routing_confidence=req.intent_confidence,
-                reply_mode="guidance",
-            )
-            self._record_tool_trace(result, req)
-            return result
+        medical = getattr(self, "medical_mode", False)
+        if medical and (req.intent == IntentCategory.EMERGENCY or req.urgency == UrgencyLevel.CRITICAL
+                        or "emergency" in req.entities.get("medical_intents", [])):
+            req.intent = IntentCategory.EMERGENCY
+            req.intent_group = "medical"
+            req.urgency = UrgencyLevel.CRITICAL
+        elif medical and (req.intent not in MEDICAL_INTENTS or req.intent is IntentCategory.HEALTH_EDUCATION):
+            # 来自 API 的预分类也要检查附加专业诉求，不能用通用岗吞掉未命名药品等问题。
+            labels = self._medical_labels(req)
+            followup = medical_followup(req.message, req.history)
+            if labels or followup:
+                req.intent = labels[0] if labels else IntentCategory(followup)
+                req.intent_group = "medical"
 
-        if self._needs_clarification(req):
+        if not medical and self._needs_clarification(req):
             result = OrchestratorResult(
                 request_id=req.request_id,
                 response="我还不能确定您要处理的是哪类问题。请补充一下是订单物流、退款账单、账户资料，还是技术故障？",
@@ -1248,8 +1342,10 @@ class AgentOrchestrator:
             ) if req.intent is IntentCategory.EMERGENCY else "",
             reply_mode=response.reply_mode,
             reply_model=response.reply_model,
+            fallback_reason=response.fallback_reason,
             agent_replies=[{"agent": response.agent_type.value, "intent": req.intent.value,
-                            "mode": response.reply_mode, "model": response.reply_model}] if req.intent in MEDICAL_INTENTS else [],
+                            "mode": response.reply_mode, "model": response.reply_model,
+                            "fallback_reason": response.fallback_reason}] if medical else [],
         )
         self._record_tool_trace(result, req)
         return result
@@ -1313,9 +1409,11 @@ class AgentOrchestrator:
             result.agent_types = list(dict.fromkeys(r.agent_type for r in valid_responses))
             result.sources = list({(s["url"], s["title"]): s for r in valid_responses for s in r.sources}.values())
             result.agent_replies = [
-                {"agent": r.agent_type.value, "intent": work.intent.value, "mode": r.reply_mode, "model": r.reply_model}
+                {"agent": r.agent_type.value, "intent": work.intent.value, "mode": r.reply_mode,
+                 "model": r.reply_model, "fallback_reason": r.fallback_reason}
                 for (role, work), r in zip(jobs, valid_responses)
             ]
+            result.fallback_reason = next((r.fallback_reason for r in valid_responses if r.fallback_reason), "")
             modes = {r.reply_mode for r in valid_responses}
             result.reply_mode = next(iter(modes)) if len(modes) == 1 else "mixed"
             models = [r.reply_model for r in valid_responses if r.reply_model]
@@ -1345,6 +1443,8 @@ class AgentOrchestrator:
             if target in self._pool and self._pool[target]:
                 return target
 
+        if getattr(self, "medical_mode", False):
+            return _MEDICAL_ROUTES.get(intent, AgentType.GENERAL_HEALTH)
         return AgentType.GENERAL
 
     def _route_decision(self, req: Request) -> RoutingDecision:
@@ -1360,6 +1460,10 @@ class AgentOrchestrator:
                 reason="命中医疗急症信号，立即返回急救提示" if req.intent is IntentCategory.EMERGENCY else "紧急度为 CRITICAL，触发升级路由",
                 confidence=1.0,
             )
+
+        if getattr(self, "medical_mode", False) and req.intent not in MEDICAL_INTENTS:
+            return RoutingDecision(primary_agent=AgentType.GENERAL_HEALTH,
+                                   reason="通用健康接待或澄清，无明确专岗任务", confidence=req.intent_confidence)
 
         if req.intent in (IntentCategory.ESCALATION, IntentCategory.HUMAN_HANDOFF):
             return RoutingDecision(
@@ -1512,7 +1616,11 @@ class AgentOrchestrator:
                 r"(?:发烧|发热|体温)\s*\d|怎么办|需要就医", req.message,
             ):
                 labels = [label for label in labels if label != IntentCategory.SYMPTOM_QUERY]
-        return [label for label in labels if label in _MEDICAL_ROUTES]
+        specialists = [label for label in labels if label in _MEDICAL_ROUTES
+                       and label is not IntentCategory.HEALTH_EDUCATION]
+        if specialists:
+            return specialists
+        return [label for label in labels if label is IntentCategory.HEALTH_EDUCATION]
 
     def _medical_targets(self, req: Request) -> list[AgentType]:
         roles = [_MEDICAL_ROUTES[label] for label in self._medical_labels(req)]
@@ -1576,6 +1684,8 @@ class AgentOrchestrator:
 
     @staticmethod
     def _medical_fallback(req: Request, role: AgentType) -> AgentResponse:
+        if role is AgentType.GENERAL_HEALTH:
+            return GeneralHealthAgent.offline(req, "agent_error")
         if role == AgentType.MEDICATION:
             key = medication_reference(req.message, req.history)
             content = medication_excerpt(req.message, REFERENCE_DOCS[key])
@@ -1587,7 +1697,7 @@ class AgentOrchestrator:
             )
             content = REFERENCE_DOCS[key]["content"]
         ref = REFERENCE_DOCS[key]
-        return AgentResponse(role, f"{content}\n\n{MEDICAL_LIMIT}", True, reply_mode="reference_fallback",
+        return AgentResponse(role, f"{content}\n\n{MEDICAL_LIMIT}", True, reply_mode="reference_fallback", fallback_reason="agent_error",
                              sources=[{"title": ref["title"], "url": ref["source_url"]}])
 
     async def _execute(self, req: Request, agent_type: AgentType) -> AgentResponse:
@@ -1595,7 +1705,7 @@ class AgentOrchestrator:
         agent = self._best_agent(agent_type)
         if req.intent is IntentCategory.EMERGENCY and agent is None:
             return AgentResponse(AgentType.ESCALATION, emergency_message(detect_emergency(req.message)), True, escalate=True)
-        if agent is None and req.intent in MEDICAL_INTENTS:
+        if agent is None and (req.intent in MEDICAL_INTENTS or agent_type is AgentType.GENERAL_HEALTH):
             return self._medical_fallback(req, agent_type)
         if agent is None:
             agent = self._best_agent(AgentType.GENERAL)
@@ -1606,7 +1716,7 @@ class AgentOrchestrator:
                 success=False,
             )
 
-        if req.intent in MEDICAL_INTENTS and req.intent != IntentCategory.EMERGENCY:
+        if (req.intent in MEDICAL_INTENTS and req.intent != IntentCategory.EMERGENCY) or agent_type is AgentType.GENERAL_HEALTH:
             try:
                 return await agent.handle(req)
             except Exception as exc:

@@ -42,17 +42,18 @@ return{key,label:({relevance:'相关性',accuracy:'准确性（模型评分）',
 const nav=[{id:'chat',icon:'chat',name:'健康咨询',sub:'HEALTH CONSULTATION'},{id:'knowledge',icon:'book',name:'医疗资料',sub:'REFERENCE LIBRARY'},{id:'traces',icon:'trace',name:'调用追踪',sub:'TRACES'},{id:'monitor',icon:'chart',name:'运行监控',sub:'MONITORING'},{id:'evaluation',icon:'flask',name:'效果评测',sub:'EVALUATION'}]
 const currentNav=computed(()=>nav.find(n=>n.id===view.value))
 const agents=[
+ {key:'general_health',name:'健康咨询',icon:'chat',color:'mint',text:'了解健康常识，准备就医沟通',prompt:'什么是睡眠卫生？平时能怎么做？'},
  {key:'triage',name:'预检分诊',icon:'pulse',color:'blue',text:'描述不适，了解可咨询的科室',prompt:'咳嗽好几天了，应该咨询哪个科？'},
  {key:'medication',name:'用药咨询',icon:'pill',color:'violet',text:'了解药品用途及注意事项',prompt:'奥司他韦是治疗什么的？'},
  {key:'appointment',name:'挂号预约',icon:'calendar',color:'amber',text:'了解医院入口与到院材料',prompt:'第一次线上挂号，到医院要带什么材料？'},
 ]
-const shortcuts=[...agents,{key:'report_query',name:'报告准备',icon:'book',color:'teal',text:'理解报告术语，整理复诊问题',prompt:'检验报告里的参考区间和箭头是什么意思？'}]
+const shortcuts=[...agents.slice(1),{key:'report_query',name:'报告准备',icon:'book',color:'teal',text:'理解报告术语，整理复诊问题',prompt:'检验报告里的参考区间和箭头是什么意思？'},agents[0]]
 const intentNames={
- symptom_query:'症状咨询', medication_query:'用药问题', appointment:'预约挂号',
+ health_education:'健康科普',symptom_query:'症状咨询', medication_query:'用药问题', appointment:'预约挂号',
  report_query:'检查报告', emergency:'急症提醒', greeting:'问候', other:'待明确',
 }
 const intentName=value=>intentNames[value]||value
-const agentName=value=>agents.find(agent=>agent.key===value)?.name||({escalation:'急症提醒',general:'咨询入口',medical_intent:'意图识别'})[value]||value
+const agentName=value=>agents.find(agent=>agent.key===value)?.name||({escalation:'急症提醒',general:'咨询入口',medical_composer:'合并回答',medical_intent:'意图识别'})[value]||value
 const agentNames = result => (result?.agent_types?.length ? result.agent_types : [result?.agent_type]).map(agentName).join(' · ')
 const isEmergency=result=>result?.intent==='emergency' && result?.urgency==='CRITICAL'
 function visibleMessage(message) {
@@ -61,9 +62,15 @@ function visibleMessage(message) {
  return message.content.replace(/\n\n本助手提供健康信息和就医引导，不替代医生诊断或处方。$/, '')
 }
 const replyModeName=value=>({
+ greeting:'接待',closing:'致谢',capabilities:'功能介绍',out_of_scope:'服务范围',guidance:'咨询引导',
  mixed:'协作回答',model:'模型生成',model_general:'模型科普 · 未核对',clarification:'信息待确认',
  reference:'资料直出',reference_fallback:'模型回退 · 资料直出',emergency:'即时急症提醒',
 })[value]
+const reasonName=value=>({
+ disabled:'模型回复未启用',timeout:'模型请求超时',model_http:'模型服务返回异常',model_error:'模型连接或处理异常',
+ incomplete:'回复生成中断',invalid_output:'回复格式异常',safety:'触发安全校验',missing_topic:'缺少本轮关键内容',
+ evidence_mismatch:'与参考资料不一致',no_evidence:'缺少可核对的资料',agent_error:'岗位暂不可用',
+})[value]||'未能生成有效答复'
 const publicSources=result=>(result?.sources||[]).filter(source=>typeof source?.url==='string' && source.url.startsWith('https://'))
 let toastTimer
 function notify(s){toast.value=s;clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.value='',4500)}
@@ -206,7 +213,7 @@ onMounted(checkHealth)
       <div v-if="!current?.messages.length" class="welcome medical-welcome">
        <div class="health-emblem"><Icon name="pulse" :size="30"/></div>
        <h2>今天想了解什么？</h2>
-       <p>从就医科室、用药说明到挂号和报告，选择一个问题开始。</p>
+       <p>可以直接描述问题，也可以从下面的示例开始。</p>
        <div class="medical-shortcuts">
         <button v-for="a in shortcuts" :key="a.key" @click="draft=a.prompt">
          <span :class="['agent-icon',a.color]"><Icon :name="a.icon"/></span>
@@ -229,6 +236,7 @@ onMounted(checkHealth)
          <span v-if="m.result.knowledge_used" class="tag">已检索参考资料</span>
          <span v-if="m.result.memory_status==='client_history'" class="tag amber">已使用本页历史</span>
          <span v-if="replyModeName(m.result.reply_mode)" class="tag" :title="m.result.reply_model || undefined">{{replyModeName(m.result.reply_mode)}}</span>
+         <span v-if="m.result.reply_model && !['model','model_general','mixed'].includes(m.result.reply_mode)" class="tag">模型生成</span>
          <a v-if="isEmergency(m.result) && m.result.emergency_action==='call'" class="call-emergency" href="tel:120">拨打 120（中国大陆）</a>
          <button @click="copy(m.content)" aria-label="复制回答"><Icon name="copy" :size="14"/></button>
          <button v-if="m.result.request_id" @click="showTrace(m.result.request_id)">查看调用<Icon name="chevron" :size="12"/></button>
@@ -320,6 +328,8 @@ onMounted(checkHealth)
     </p>
     <p v-for="r in trace?.trace?.agent_replies" :key="r.agent + r.intent" class="muted">
      <strong>{{agentName(r.agent)}}</strong> · {{intentName(r.intent)}} · {{replyModeName(r.mode) || r.mode}}
+     <span v-if="r.model"> · {{r.model}}</span>
+     <span v-if="r.fallback_reason" class="tag amber">{{reasonName(r.fallback_reason)}}</span>
     </p>
     <div class="two-col traces-layout"><section class="card"><div class="card-heading"><h2>最近请求</h2><span class="tag">{{traces.length}} 条</span></div><p class="muted">记录保存在服务进程中，重启后会清空。</p><p v-if="errors.traces" class="error">{{errors.traces}}</p><button v-for="r in traces" :key="r.request_id" :class="['trace-row',{chosen:traceId===r.request_id}]" @click="findTrace(r.request_id)"><span class="trace-row-icon"><Icon name="trace"/></span><span><strong>{{r.intent||'未知意图'}}</strong><small>{{r.request_id}} · {{r.primary_agent}}</small></span><span>{{((r.latency_ms||0)/1000).toFixed(1)}} s<Icon name="chevron" :size="14"/></span></button><p v-if="!traces.length&&!busy.traces" class="empty-inline">暂无记录，先发起一次对话。</p></section>
     <section class="card"><div class="card-heading"><h2>请求详情</h2></div><form class="inline-form" @submit.prevent="findTrace()"><input v-model="traceId" placeholder="输入 request_id" aria-label="请求 ID"/><button class="button" :disabled="busy.trace||!traceId.trim()">查询</button></form><p v-if="errors.trace" class="error">{{errors.trace}}</p><div v-if="trace?.found"><dl class="trace-summary"><div><dt>主 Agent</dt><dd>{{agentName(trace.trace.primary_agent)}}</dd></div><div v-if="trace.trace.supporting_agents?.length"><dt>协作 Agent</dt><dd>{{trace.trace.supporting_agents.map(agentName).join('、')}}</dd></div><div><dt>意图</dt><dd>{{trace.trace.intent}}</dd></div><div><dt>已用工具</dt><dd>{{trace.trace.tools_used?.join('、')||'无'}}</dd></div></dl><details v-for="(c,i) in trace.trace.tool_calls" :key="i" open class="tool-call"><summary><strong>{{c.agent_type ? agentName(c.agent_type) + ' · ' : ''}}{{c.tool_name}}</strong><span :class="['tag',!c.success||c.result_success===false?'red':'green']">{{!c.success||c.result_success===false?'失败':'成功'}}</span></summary><small>{{c.agent_type}} · {{c.latency_ms??'—'}} ms{{c.cached?' · 缓存命中':''}}{{c.reranked?' · 已重排':''}}</small><pre>{{JSON.stringify(c.input,null,2)}}</pre><p v-if="c.error" class="error">{{c.error}}</p></details><p v-if="!trace.trace.tool_calls?.length" class="empty-inline">本次未记录到工具调用。</p><button class="button subtle" @click="downloadJson('trace-'+traceId+'.json',trace)"><Icon name="download" :size="16"/>导出完整记录</button></div><p v-else-if="trace" class="empty-inline">没有找到此请求，记录可能已过期或服务已重启。</p><div v-else class="empty-box"><Icon name="trace" :size="34"/><p>选择一条请求，查看执行过程</p></div></section></div>

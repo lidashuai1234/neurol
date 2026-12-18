@@ -33,6 +33,6 @@ git push
 
 ## 版本和部署
 
-docs/source-manifest.json 记录首次发布包中各文件的 SHA-256 摘要，清单自身不参与计算。Git 检出时可能转换文本行尾，校验发布包时请使用原始 ZIP 解压后的字节。
+docs/source-manifest.json 记录v3 源码包中各文件的 SHA-256 摘要，清单自身不参与计算。Git 检出时可能转换文本行尾，校验发布包时请使用原始 ZIP 解压后的字节。
 
 代码推送和站点部署分开进行。新部署请查看 [服务器部署](DEPLOY.md)。使用既有部署脚本的站点请查看 [升级与回滚](DOMAIN-eeecho.cn.md)。

@@ -130,5 +130,35 @@
     "title": "北京市政府 · 布洛芬剂型和使用注意事项",
     "source_url": "https://www.beijing.gov.cn/fuwu/bmfw/sy/jrts/202603/t20260310_4554040.html",
     "content": "普通胶囊和缓释胶囊的特点不同。对布洛芬或同类药物过敏、有活动性消化性溃疡或消化道出血、严重肾病等情况时，应避免自行使用。请让医生或药师结合年龄、既往病史及已用药物核对个人适用性。"
+  },
+  {
+    "id": "wellness-sleep",
+    "title": "美国疾控中心 · 健康睡眠习惯",
+    "source_url": "https://www.cdc.gov/sleep/about/index.html",
+    "content": "睡眠卫生指有助于睡好觉的日常习惯和睡眠环境。可以从固定起床和入睡时间、让卧室安静凉爽、睡前减少电子屏幕使用入手。下午和晚上尽量避免咖啡因。若经常睡不好，建议咨询医务人员。"
+  },
+  {
+    "id": "wellness-sleep-log",
+    "title": "美国疾控中心 · 睡眠日记",
+    "source_url": "https://www.cdc.gov/sleep/about/index.html",
+    "content": "睡眠日记可以记录上床时间、夜间醒来情况、早晨起床时间和午睡，也可以记下运动、咖啡因或酒精摄入以及用药时间。记录有助于向医生说明睡眠情况。"
+  },
+  {
+    "id": "wellness-habits",
+    "title": "美国国立糖尿病、消化和肾脏疾病研究所 · 健康习惯与记录",
+    "source_url": "https://www.niddk.nih.gov/health-information/diet-nutrition/changing-habits-better-health",
+    "content": "养成健康习惯可以从一个容易坚持的小目标开始。用日记或表格记下当天的饮食、运动和感受，回顾哪些做法容易坚持、遇到什么困难，再调整下一步目标。"
+  },
+  {
+    "id": "wellness-visit",
+    "title": "MedlinePlus · 就医前准备与沟通",
+    "source_url": "https://medlineplus.gov/talkingwithyourdoctor.html",
+    "content": "就医前可以列出最想解决的问题，记录不适表现和变化，整理正在使用的药物。若需要支持，可以考虑请信任的家人或朋友陪同、帮忙记录要点。能否进入诊室需向就诊机构确认。"
+  },
+  {
+    "id": "triage-sleep",
+    "title": "美国疾控中心 · 睡眠问题和就医准备",
+    "source_url": "https://www.cdc.gov/sleep/about/index.html",
+    "content": "如果经常入睡困难、反复夜醒或睡后仍疲倦，建议向医生咨询。就诊前可以记下上床、夜醒、起床、午睡时间，以及运动、用药和饮用含咖啡因饮品的时间，帮助说明睡眠状况。"
   }
 ]

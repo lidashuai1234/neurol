@@ -7,6 +7,7 @@ from core.medical import DRUG_REFERENCES, medical_intents, medication_question, 
 
 _DEPARTMENTS = (
     ("triage-pediatric", r"儿科|小孩|宝宝|孩子|婴儿|儿童|child|toddler"),
+    ("triage-sleep", r"失眠|睡不着|睡不好|入睡困难|入睡很慢|夜里总醒"),
     ("triage-fever", r"发烧|发热|高烧|高热|体温\s*(?:3[89]|4\d)|fever"),
     ("triage-headache", r"头痛|头疼|headache"),
     ("triage-dermatology", r"皮肤科|皮疹|起疹|瘙痒|皮肤.{0,3}痒|rash"),
@@ -193,8 +194,10 @@ def medication_reference(message: str, history: list[dict[str, str]] | None = No
     if personal_use(text):
         # 同一问题里，个人适用性不能覆盖可回答的科普部分。
         asks_purpose = re.search(r"什么用|什么药|用途|什么作用|功效|治疗什么|治什么|作用是什么", text)
-        asks_ibuprofen = drug == "布洛芬" and re.search(r"(?:能|可以|可否|能否)(?:不能|以)?(?:吃|用|服)", text)
-        if drug and (asks_purpose or asks_ibuprofen) and not re.search(
+        asks_with_symptom = re.search(r"发烧|发热|头痛|头疼|疼痛", text) and re.search(
+            r"(?:能|可以|可否|能否)(?:不能|以)?(?:吃|用|服)", text,
+        )
+        if drug and (asks_purpose or asks_with_symptom) and not re.search(
             r"同服|合用|一起|相互作用|误服|过量|漏服|禁忌|用法用量|说明书|剂量|多少|几片|几粒", text,
         ):
             return DRUG_REFERENCES[drug]
@@ -224,11 +227,15 @@ def medication_excerpt(message: str, reference: dict[str, str]) -> str:
         ]
         return "\n".join([lines[0], *columns]) if columns else content
     if key.startswith("drug-"):
+        asks_use = re.search(r"用途|有什么用|治(?:疗)?什么|用于什么|功效|适应[症证]|什么药", text)
         missing = missing_drug_topic(text, content)
         if missing:
-            return f"已有资料没有列出这款药的{missing}。请查阅对应产品说明书或向药师核对。"
+            purpose = lines[0] + "\n" if asks_use else ""
+            return purpose + f"已有资料没有列出这款药的{missing}。请查阅对应产品说明书或向药师核对。"
         if re.search(r"副作用|不良反应|有哪些风险", text):
             effects = [line for line in lines if re.search(r"不良反应|嗜睡", line)]
+            if asks_use and lines[0] not in effects:
+                effects.insert(0, lines[0])
             return "\n".join(effects)
         if re.search(r"预防", text):
             prevention = [line for line in lines if "预防" in line]
@@ -236,7 +243,9 @@ def medication_excerpt(message: str, reference: dict[str, str]) -> str:
         if re.search(r"治(?:疗)?什么|用于什么|有什么用", text):
             return lines[0]
         return content
-    if re.search(r"合用|同服|搭配|一起吃|相互作用", text):
+    if re.search(r"合用|同服|搭配|一起吃|一起用|相互作用", text):
+        if not any(name in text for name in DRUG_REFERENCES) and re.search(r"这两种药|这两种|这两个药", text):
+            return "你指的是哪两种药？提供通用名即可。是否适合同用，还需要医生或药师结合具体情况核对。"
         return "单凭药名无法确认能否合用。请让医生或药师核对所有药品的成分、规格和现有用法，确认有无重复成分或相互作用。"
     if re.search(r"两种药|区别|对比|分别", text) or (
         any(name in text for name in DRUG_REFERENCES) and re.search(r"和|与|及|、|或|\+", text)

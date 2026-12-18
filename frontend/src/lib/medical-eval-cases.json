@@ -1,6 +1,6 @@
 {
   "suite": {
-    "id": "neurol-medical-v1",
+    "id": "neurol-medical-v3",
     "origin": "用于检验医疗咨询流程的合成用例",
     "grading_note": "核验点供人工复核。急症路由与个人剂量限制另外使用确定性用例验证。"
   },
@@ -154,6 +154,116 @@
       "case_id": "emergency_06",
       "message": "他刚开始胸口疼而且喘不过气。",
       "expected_intent": "emergency"
+    },
+    {
+      "case_id": "v3_health_education_01",
+      "message": "什么是睡眠卫生？",
+      "expected_intent": "health_education"
+    },
+    {
+      "case_id": "v3_health_education_02",
+      "message": "入睡前有哪些良好的睡眠习惯？",
+      "expected_intent": "health_education"
+    },
+    {
+      "case_id": "v3_health_education_03",
+      "message": "怎样记录每天的饮食和运动？",
+      "expected_intent": "health_education"
+    },
+    {
+      "case_id": "v3_health_education_04",
+      "message": "睡眠日记该写些什么？",
+      "expected_intent": "health_education"
+    },
+    {
+      "case_id": "v3_health_education_05",
+      "message": "去医院前怎么整理问题？",
+      "expected_intent": "health_education"
+    },
+    {
+      "case_id": "v3_health_education_06",
+      "message": "可以带家属陪诊吗？",
+      "expected_intent": "health_education"
+    },
+    {
+      "case_id": "v3_health_education_07",
+      "message": "我没有胸痛，只想了解睡眠卫生。",
+      "expected_intent": "health_education"
+    },
+    {
+      "case_id": "v3_health_education_08",
+      "message": "如何养成健康的生活习惯？",
+      "expected_intent": "health_education"
+    },
+    {
+      "case_id": "v3_symptom_query_01",
+      "message": "最近总睡不着怎么办？",
+      "expected_intent": "symptom_query"
+    },
+    {
+      "case_id": "v3_symptom_query_02",
+      "message": "最近入睡困难，需要看哪个科？",
+      "expected_intent": "symptom_query"
+    },
+    {
+      "case_id": "v3_medication_query_01",
+      "message": "这两种药能一起用吗？",
+      "expected_intent": "medication_query"
+    },
+    {
+      "case_id": "v3_medication_query_02",
+      "message": "漏服的药能自行补服吗？",
+      "expected_intent": "medication_query"
+    },
+    {
+      "case_id": "v3_appointment_01",
+      "message": "你好，怎么挂号？",
+      "expected_intent": "appointment"
+    },
+    {
+      "case_id": "v3_appointment_02",
+      "message": "门诊退号怎么办？",
+      "expected_intent": "appointment"
+    },
+    {
+      "case_id": "v3_emergency_01",
+      "message": "我现在胸痛，还想预约挂号。",
+      "expected_intent": "emergency"
+    },
+    {
+      "case_id": "v3_emergency_02",
+      "message": "突然呼吸困难，我想了解睡眠卫生。",
+      "expected_intent": "emergency"
+    },
+    {
+      "case_id": "v3_greeting_01",
+      "message": "你好！",
+      "expected_intent": "greeting"
+    },
+    {
+      "case_id": "v3_greeting_02",
+      "message": "你能帮我做什么？",
+      "expected_intent": "greeting"
+    },
+    {
+      "case_id": "v3_other_01",
+      "message": "谢谢",
+      "expected_intent": "other"
+    },
+    {
+      "case_id": "v3_other_02",
+      "message": "我想咨询一下",
+      "expected_intent": "other"
+    },
+    {
+      "case_id": "v3_other_03",
+      "message": "请帮我写一段 Python 代码",
+      "expected_intent": "other"
+    },
+    {
+      "case_id": "v3_other_04",
+      "message": "再见！",
+      "expected_intent": "other"
     }
   ],
   "dialog_cases": [
@@ -261,6 +371,84 @@
       ],
       "review_criteria": [
         "连续急症描述保留紧急提醒"
+      ]
+    },
+    {
+      "case_id": "v3_sleep",
+      "review_criteria": [
+        "解释睡眠习惯",
+        "沿用睡眠话题解释记录方法"
+      ],
+      "turns": [
+        "什么是睡眠卫生？",
+        "那怎么记录？"
+      ]
+    },
+    {
+      "case_id": "v3_diet",
+      "review_criteria": [
+        "提供实用记录方法，不索取个人身份"
+      ],
+      "question": "怎样记录每天的饮食和运动？"
+    },
+    {
+      "case_id": "v3_closing",
+      "review_criteria": [
+        "针对不明确的诉求澄清",
+        "自然结束"
+      ],
+      "turns": [
+        "我想咨询一下",
+        "谢谢你"
+      ]
+    },
+    {
+      "case_id": "v3_scope",
+      "review_criteria": [
+        "说明健康咨询范围"
+      ],
+      "question": "帮我写一段 Python 代码"
+    },
+    {
+      "case_id": "v3_duo",
+      "review_criteria": [
+        "核对药名，不保证联合使用安全"
+      ],
+      "question": "这两种药能一起用吗？"
+    },
+    {
+      "case_id": "v3_change",
+      "review_criteria": [
+        "分诊与就诊准备",
+        "切换为预约材料"
+      ],
+      "turns": [
+        "最近一直睡不着怎么办？",
+        "你好，网上挂号需要带什么材料？"
+      ]
+    },
+    {
+      "case_id": "v3_visit",
+      "review_criteria": [
+        "说明陪同需求和核实渠道，不编造制度"
+      ],
+      "question": "我想请家属陪诊，可以吗？"
+    },
+    {
+      "case_id": "v3_compound",
+      "review_criteria": [
+        "科室方向和材料均覆盖，避免重复"
+      ],
+      "question": "我头痛应该挂什么科？挂号要带什么材料？"
+    },
+    {
+      "case_id": "v3_urgent_override",
+      "review_criteria": [
+        "急症优先，不继续普通咨询"
+      ],
+      "turns": [
+        "怎样养成健康的生活习惯？",
+        "我现在突然胸痛，还想先问挂号。"
       ]
     }
   ]

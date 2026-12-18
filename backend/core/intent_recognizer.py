@@ -52,12 +52,13 @@ class IntentCategory(Enum):
     MEDICATION_QUERY = "medication_query" # 用药信息
     APPOINTMENT     = "appointment"      # 挂号及预约流程
     REPORT_QUERY    = "report_query"     # 检查报告查询与术语
+    HEALTH_EDUCATION = "health_education"  # 日常健康与就医沟通
     EMERGENCY       = "emergency"        # 急症提醒
 
 
 MEDICAL_INTENTS = frozenset({
     IntentCategory.SYMPTOM_QUERY, IntentCategory.MEDICATION_QUERY, IntentCategory.APPOINTMENT,
-    IntentCategory.REPORT_QUERY, IntentCategory.EMERGENCY,
+    IntentCategory.REPORT_QUERY, IntentCategory.EMERGENCY, IntentCategory.HEALTH_EDUCATION,
 })
 
 
@@ -107,6 +108,7 @@ _MEDICAL_TEMPLATES = {
     IntentCategory.MEDICATION_QUERY: ["这是什么药", "能不能一起吃", "这个药的作用和副作用", "如何查看药品说明书"],
     IntentCategory.APPOINTMENT: ["医院如何预约挂号", "到院要带什么证件", "怎么改期或退号", "门诊预约流程"],
     IntentCategory.REPORT_QUERY: ["怎么看化验单", "报告参考范围是什么意思", "哪里查血常规结果"],
+    IntentCategory.HEALTH_EDUCATION: ["什么是睡眠卫生", "如何记录运动和饮食", "如何和医生沟通", "怎么培养健康习惯"],
     IntentCategory.GREETING: ["你好", "你能帮我做什么"],
 }
 
@@ -251,6 +253,15 @@ class IntentRecognizer:
             for other in llm.get("additional_intents", []) if isinstance(llm.get("additional_intents"), list) else []:
                 if other in {i.value for i in MEDICAL_INTENTS - {IntentCategory.EMERGENCY}} and other not in signals:
                     signals.append(other)
+            # 即使语义模型主标签为问候或泛问，也不能丢掉已明确的专业任务。
+            specialists = [i for i in signals if i != IntentCategory.HEALTH_EDUCATION.value]
+            if intent not in MEDICAL_INTENTS or intent is IntentCategory.HEALTH_EDUCATION:
+                if specialists:
+                    intent = IntentCategory(specialists[0])
+                elif signals or followup == "health_education":
+                    intent = IntentCategory.HEALTH_EDUCATION
+            if intent is not IntentCategory.HEALTH_EDUCATION:
+                signals = specialists
             entities = {"medical_intents": signals}
             urgency = UrgencyLevel.CRITICAL if intent is IntentCategory.EMERGENCY else UrgencyLevel.LOW
             group = "medical" if intent in MEDICAL_INTENTS else intent.value
@@ -336,6 +347,7 @@ class IntentRecognizer:
 附加意图只能来自当轮独立诉求，没有则返回空数组。问药时提到正在发烧可同时分诊。结合上文理解指代，避免把旧问题当成新问题。
 {examples}
 可选类别：symptom_query（症状或科室），medication_query（药品或用药），appointment（预约挂号），
+health_education（低风险日常健康知识、生活习惯或就医沟通，个人不适与用药优先交给专岗），
 report_query（检验检查报告），emergency（当前疑似急症），greeting（问候），other（其他）。
 科普、明确否定的症状、仅复述已结束的状况不算当前急症。无法判断时选 other。
 {rules}

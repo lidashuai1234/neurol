@@ -95,6 +95,8 @@
   background: #fbfefc;
   text-align: left;
 }
+.medical-shortcuts button:last-child { grid-column: 1 / -1; background: #f0f8f4; }
+.agent-icon.mint, .agent-avatar.mint { color: #10634d; background: #d8efe5; }
 .medical-shortcuts button:hover { border-color: #93c2b1; background: #eff8f3; }
 .medical-shortcuts .agent-icon { margin: 0; width: 34px; height: 34px; }
 .medical-shortcuts strong,

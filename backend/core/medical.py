@@ -127,19 +127,49 @@ def medication_subject(message: str, history: list[dict[str, str]] | None = None
 
 
 # 明确动作优先。科室选择属于分诊，预约操作属于挂号。
+# 同一主题有不同的任务。健康科普只在没有个人症状、用药等专业诉求时接管。
+_HEALTH_TOPICS = (
+    ("wellness-sleep-log", r"睡眠(?:日记|日志|记录)|记录.{0,6}睡眠|睡眠.{0,6}怎么记"),
+    ("wellness-sleep", r"睡眠卫生|睡眠质量|睡眠习惯|睡前习惯|睡个好觉|改善睡眠|规律作息|睡眠健康|sleep hygiene"),
+    ("wellness-visit", r"陪诊|陪同就诊|带家属|就医沟通|看病.{0,6}怎么说|(?:就诊|看病|去医院|就医|问诊)前.{0,10}(?:整理|问题|沟通)|(?:和|向|跟)医生.{0,5}(?:沟通|描述|表达|说清)"),
+    ("wellness-habits", r"健康(?:的)?(?:习惯|生活|饮食)|饮食记录|运动记录|记录.{0,12}(?:运动|饮食|锻炼)|(?:饮食|运动|锻炼).{0,8}(?:记录|习惯|坚持)|健康日志"),
+)
+
+
+def health_reference(message: str, history: list[dict[str, str]] | None = None) -> str:
+    """只在简短的同主题追问时复用上一条明确的用户主题。"""
+    text = normalize(message)
+    for key, pattern in _HEALTH_TOPICS:
+        if re.search(pattern, text):
+            return key
+    if history and re.fullmatch(r"(?:那|这个|具体|能不能|请|再|我)?(?:怎么(?:做|记|记录|开始|坚持)|还有呢|详细点|展开说说|举个例子|如何记录|说详细点)(?:呢|吗)?[?？。!！]*", text):
+        previous = next((t["content"] for t in reversed(history) if t.get("role") == "user"), "")
+        if medical_intent(previous) == "health_education":
+            key = health_reference(previous)
+            if key == "wellness-sleep" and "记" in text:
+                return "wellness-sleep-log"
+            return key
+    return ""
+
+
 _INTENT_RULES = (
     ("symptom_query", r"挂(?:什么|哪个|哪一?)科|看(?:什么|哪个|哪一?)科|该去哪个科室|症状分诊"),
     ("appointment", r"挂号|号源|预约流程|到院签到|预约.{0,12}?(?:就诊|门诊|复诊|医生|看病|医院)|退号|改签(?:门诊|挂号)|\b(?:book|schedule|cancel)\b.{0,30}\b(?:doctor|clinic|hospital)\b"),
     ("report_query", r"检查报告|化验报告|检验报告|体检报告|影像报告|化验单|检验单|血常规|检查结果|检验结果|查报告|报告解读|报告单|参考区间|危急值|\b(?:lab results?|lab report|test report)\b"),
-    ("medication_query", r"处方药|非处方药|能吃.{1,12}吗|可以吃.{1,12}吗|胶囊|用药|服药|吃药|药物|药品|说明书|漏服|误服|合用|相互作用|禁忌|用法用量|[药剂]量|什么药|副作用|不良反应|适应[症证]|是治疗什么的|\b(?:medication|dosage|drug interactions?|loratadine|acetaminophen)\b|" + "|".join(DRUG_REFERENCES)),
-    ("symptom_query", r"症状|不舒服|咳嗽|流鼻涕|鼻塞|发热|发烧|高烧|喉咙痛|嗓子疼|皮疹|起疹|皮肤.{0,3}痒|牙痛|牙疼|腹痛|腹泻|肚子疼|胃痛|头[痛疼晕]|胸痛|呼吸困难|意识丧失|\b(?:symptoms?|cough|rash|fever|headache)\b"),
+    ("medication_query", r"处方药|非处方药|两种药|药能|药可以|药怎么|一起用药|联合用药|同服|停药|换药|补服|药吃多|药物过量|吃几片|吃几粒|开处方|能吃.{1,12}吗|可以吃.{1,12}吗|胶囊|用药|服药|吃药|药物|药品|说明书|漏服|误服|合用|相互作用|禁忌|用法用量|[药剂]量|什么药|副作用|不良反应|适应[症证]|是治疗什么的|\b(?:medication|dosage|drug interactions?|loratadine|acetaminophen)\b|" + "|".join(DRUG_REFERENCES)),
+    ("symptom_query", r"睡不着|失眠|入睡困难|入睡很慢|夜里总醒|睡不好|不适感|症状|不舒服|咳嗽|流鼻涕|鼻塞|发热|发烧|高烧|喉咙痛|嗓子疼|皮疹|起疹|皮肤.{0,3}痒|牙痛|牙疼|腹痛|腹泻|肚子疼|胃痛|头[痛疼晕]|胸痛|呼吸困难|意识丧失|\b(?:symptoms?|cough|rash|fever|headache)\b"),
 )
 
 
 def medical_intents(message: str) -> list[str]:
     """保留同一条消息里的多个问题，按原规则优先级确定主意图。"""
     text = normalize(message)
-    return list(dict.fromkeys(label for label, pattern in _INTENT_RULES if re.search(pattern, text)))
+    if not detect_emergency(text):
+        text = re.sub(r"(?:没有|并无|无|未出现|否认)(?:胸痛|呼吸困难|意识丧失)(?:(?:或|和|、)(?:胸痛|呼吸困难|意识丧失))*", "", text)
+    labels = list(dict.fromkeys(label for label, pattern in _INTENT_RULES if re.search(pattern, text)))
+    if not labels and health_reference(text):
+        return ["health_education"]
+    return labels
 
 
 def medical_intent(message: str) -> str | None:
@@ -163,6 +193,8 @@ def medical_followup(message: str, history: list[dict[str, str]] | None, *, prio
         prior = medication_question(text, history)
         if medical_intent(prior) == "medication_query":
             return "medication_query"
+    if health_reference(text, history) and not medical_intents(message):
+        return "health_education"
     if not re.match(r"^(?:那|还是|仍然|还在|依然|接下来|然后|已经|刚才说的|没(?:有)?缓解|一直这样)", text):
         return None
     previous = next((turn.get("content", "") for turn in reversed(history or []) if turn.get("role") == "user"), "")
@@ -172,6 +204,8 @@ def medical_followup(message: str, history: list[dict[str, str]] | None, *, prio
     )
     if continued and (prior_emergency or detect_emergency(previous)):
         return "emergency"
+    if re.search(r"换个人|换个问题|另外一个|别的事|我朋友|我妈妈|我爸爸|谢谢|再见", text):
+        return None
     return medical_intent(previous)
 
 

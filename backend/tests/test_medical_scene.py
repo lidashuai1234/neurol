@@ -263,9 +263,10 @@ class MedicalSceneTests(unittest.TestCase):
     def test_medical_skill_applies_to_model_classification(self):
         self.stop_classifier_patch()
         skill_dir = Path(__file__).resolve().parents[1] / "skills" / "medical"
-        # 四份完整规范总长已超过默认预算，分类段落仍能全部注入。
+        # 五份规范按分类章节注入，不能混入岗位回答和汇总规则。
         skills = SkillManager(str(skill_dir), max_prompt_chars=1500)
-        assert len(skills.load()) == 4
+        assert len(skills.load()) == 5
+        skills.validate_medical()
         recognizer = IntentRecognizer("test-key", "https://api.deepseek.com/anthropic",
                                       medical_mode=True, skill_manager=skills)
         create = AsyncMock(return_value=SimpleNamespace(content=[
@@ -287,10 +288,10 @@ class MedicalSceneTests(unittest.TestCase):
     def test_keywords_prioritize_matching_skills_and_preserve_followups(self):
         manager = SkillManager(str(Path(__file__).resolve().parents[1] / "skills" / "medical"))
         skills = manager.load()
-        self.assertEqual(len(skills), 4)
+        self.assertEqual(len(skills), 5)
         self.assertTrue(all(skill.keywords and skill.keyword_mode == "prefer" for skill in skills))
         for role, name in (("medication", "用药信息查询规范"), ("appointment", "挂号预约服务规范"),
-                           ("triage", "预检分诊与报告说明")):
+                           ("triage", "预检分诊与报告说明"), ("general_health", "通用健康咨询与澄清")):
             prompt = manager.prompt_for("那它呢？", role)
             self.assertIn(name, prompt)
             self.assertIn("医疗健康咨询规范", prompt)

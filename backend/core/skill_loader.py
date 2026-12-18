@@ -48,17 +48,21 @@ class Skill:
 
         return bool(self.matched_keywords(message))
 
+    def section_body(self, section: str) -> Optional[str]:
+        excerpt = re.search(
+            rf"^##[ \t]+{re.escape(section)}[ \t]*\n(.*?)(?=^##[ \t]+|\Z)",
+            self.content.strip(), re.MULTILINE | re.DOTALL,
+        )
+        return excerpt.group(1).strip() if excerpt else None
+
     def to_prompt_block(self, max_chars: int = 3200, *, section: Optional[str] = None) -> str:
         """格式化为可直接拼入 system prompt 的文本块，并限制单个 Skill 长度。"""
         body = self.content.strip()
         if section:
             # 旧版 Markdown 或 JSON Skill 没有指定章节时沿用完整正文。
-            excerpt = re.search(
-                rf"^##[ \t]+{re.escape(section)}[ \t]*\n(.*?)(?=^##[ \t]+|\Z)",
-                body, re.MULTILINE | re.DOTALL,
-            )
-            if excerpt:
-                body = excerpt.group(1).strip()
+            excerpt = self.section_body(section)
+            if excerpt is not None:
+                body = excerpt
         if len(body) > max_chars:
             body = body[:max_chars].rstrip() + "\n..."
         description = f"\n说明: {self.description}" if self.description else ""
@@ -135,6 +139,29 @@ class SkillManager:
     def reload(self) -> List[Skill]:
         """运行时热加载入口，供 API 调用。"""
         return self.load()
+
+    def validate_medical(self) -> None:
+        """在安装候选规则前检查各阶段和提示预算，缺失章节不能退回全文。"""
+        stages = {
+            "medical_intent": "意图分类规则", "medical_composer": "多岗位回答合并",
+            **{name: "回答指引" for name in ("general_health", "triage", "medication", "appointment")},
+        }
+        if self.errors:
+            raise ValueError("存在无法解析的医疗规则")
+        for role, section in stages.items():
+            matched = [s for s in self.skills if s.matches("", role)]
+            if not any("medical_composer" in s.agents for s in matched):
+                raise ValueError(f"{role} 未加载共享安全规则")
+            if section == "回答指引" and not any(
+                role in s.agents and "medical_composer" not in s.agents for s in matched
+            ):
+                raise ValueError(f"{role} 缺少岗位规则")
+            if any(not s.section_body(section) or len(s.section_body(section)) > 3200 for s in matched):
+                raise ValueError(f"{role} 的 {section} 缺失或超长")
+            if sum(len(s.to_prompt_block(section=section)) for s in matched) > self.max_prompt_chars:
+                raise ValueError(f"{role} 的规则超过注入预算")
+        if any(s.enabled and (not s.agents or s.keyword_mode != "prefer") for s in self.skills):
+            raise ValueError("医疗规则需要明确岗位并使用 prefer 保留追问")
 
     def prompt_for(
         self, message: str, agent_type: Optional[str] = None, *, section: Optional[str] = None,

@@ -2,7 +2,7 @@
 # 在已部署的 eeecho 项目目录执行。只切换业务代码和静态文件，不替换 .env 或数据卷。
 set -euo pipefail
 umask 077
-package=/root/Neurol-MultiAgent-Update-v2.tar.gz
+package=/root/Neurol-Health-v3.tar.gz
 root=/root/neurol-backups
 base=(docker compose -p eeecho -f compose.yml)
 overlay=(-f compose.neurol.yml)
@@ -36,8 +36,12 @@ case "$mode" in
         [[ -s $package ]] || fail "请先上传 $package"
         # 不在运行中的挂载目录里直接解压。用发布包中的权限，以便容器内普通用户读取。
         tar -xzpf "$package" -C "$stage" backend frontend compose.neurol.yml
-        [[ -s $stage/backend/api/main.py && -s $stage/backend/memory/conversation_memory.py &&
+        [[ -s $stage/backend/skills/medical/general_health/SKILL.md &&
+           -s $stage/backend/api/main.py && -s $stage/backend/memory/conversation_memory.py &&
            -s $stage/frontend/dist/index.html && -s $stage/compose.neurol.yml ]] || fail "发布包不完整。"
+        grep -Fq 'neurol-health-v3' "$stage/backend/api/main.py" || fail "后端版本与更新脚本不一致。"
+        compgen -G "$stage/frontend/dist/assets/*.js" >/dev/null || fail "缺少前端脚本。"
+        compgen -G "$stage/frontend/dist/assets/*.css" >/dev/null || fail "缺少前端样式。"
         "${base[@]}" -f "$stage/compose.neurol.yml" config -q
         touch "$stage/overlay-active"
         ;;
@@ -110,11 +114,15 @@ if health.get("mode") != "medical":
     sys.exit("当前没有运行医疗模式。")
 if health.get("reply_generation_enabled") is not True:
     sys.exit("未启用模型回复，请核对 .env。")
-for name in ("triage_0", "medication_0", "appointment_0"):
+if health.get("release") != "neurol-health-v3" or health.get("skill_count", 0) < 5:
+    sys.exit("版本或 Skill 数量不符，请核对业务代码挂载。")
+if "escalation_0" not in health.get("agents", {}):
+    sys.exit("未加载紧急升级岗位。")
+for name in ("general_health_0", "triage_0", "medication_0", "appointment_0"):
     loaded = health.get("agents", {}).get(name, {}).get("available_tools", [])
     if not {"lookup_medical_reference", "search_knowledge_base"}.issubset(loaded):
         sys.exit(name + " 未加载新版双工具，请核对业务代码挂载。")
-print("通过版本检查，分诊、用药、挂号均已加载知识库检索和资料核对工具，模型回复已启用。")
+print("neurol-health-v3 校验通过。通用健康、分诊、用药、挂号均已加载双工具，急症升级已就绪，模型回复开关已启用。")
 ' < "$1/health.json"
 }
 

@@ -78,6 +78,8 @@ def _load_skills() -> Any:
         exclude_dirs=() if MEDICAL_MODE else ("medical",),
     )
     manager.load()
+    if MEDICAL_MODE:
+        manager.validate_medical()
     return manager
 
 
@@ -266,6 +268,7 @@ class ChatResponse(BaseModel):
     sources: List[Dict[str, str]] = Field(default_factory=list)
     reply_mode: str = ""
     reply_model: str = ""
+    fallback_reason: str = ""
     memory_status: str = ""
 
 
@@ -287,6 +290,8 @@ async def health():
     return {"status": "ok", "name": APP_TITLE,
             "mode": "medical" if MEDICAL_MODE else "customer_service",
             "reply_generation_enabled": _orchestrator.reply_generation_enabled,
+            "release": "neurol-health-v3" if MEDICAL_MODE else "customer_service",
+            "skill_count": len(_skill_manager.skills) if _skill_manager else 0,
             "judge_available": _evaluator.judge_available if _evaluator is not None else False,
             "agents": _orchestrator.get_stats()}
 
@@ -301,10 +306,15 @@ async def skills_summary():
 
 @app.post("/skills/reload", tags=["Skills"])
 async def reload_skills():
-    """运行时重新扫描 Skill 目录，不需要重启服务。"""
+    """校验候选规则后再切换，失败时保留上一版。"""
+    global _skill_manager
     if _skill_manager is None:
         raise HTTPException(503, "Skills 未初始化")
-    _skill_manager.reload()
+    try:
+        candidate = _load_skills()
+    except ValueError as exc:
+        raise HTTPException(422, f"规则校验失败，已保留现有规则。{exc}") from exc
+    _skill_manager = candidate
     if _orchestrator is not None:
         _orchestrator.set_skill_manager(_skill_manager)
     return _skill_manager.summary()
@@ -435,7 +445,7 @@ async def _chat_turn(req: ChatRequest, conv_id: str, urgent: bool = False):
         request_id=result.request_id,
         response=result.response,
         intent=result.intent.value if result.intent else "other",
-        intent_group=intent_result.intent_group,
+        intent_group=orch_req.intent_group or intent_result.intent_group,
         agent_type=result.agent_type.value,
         agent_types=[agent_type.value for agent_type in result.agent_types],
         primary_agent=result.primary_agent.value if result.primary_agent else result.agent_type.value,
@@ -454,6 +464,7 @@ async def _chat_turn(req: ChatRequest, conv_id: str, urgent: bool = False):
         sources=result.sources,
         reply_mode=result.reply_mode,
         reply_model=result.reply_model,
+        fallback_reason=result.fallback_reason,
         memory_status=memory_status,
     )
 
